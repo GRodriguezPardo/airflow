@@ -42,9 +42,16 @@ GCSTimeSpanFileTransformOperator
 Use the
 :class:`~airflow.providers.google.cloud.operators.gcs.GCSTimeSpanFileTransformOperator`
 to transform files that were modified in a specific time span (the data interval).
-The time span is defined by the time span's start and end timestamps. If a Dag
-does not have a *next* Dag instance scheduled, the time span end infinite, meaning the operator
-processes all files older than ``data_interval_start``.
+The operator selects files modified at or after ``data_interval_start`` and before ``data_interval_end``.
+
+If the two are equal, the operator applies no upper bound and selects every file modified at or after
+``data_interval_start``. On Airflow 3 this is the default for cron schedules, and files modified between two
+runs can be missed by both: the first run has already listed the bucket, and the second only selects files
+modified at or after its own ``data_interval_start``. Use a timetable with a nonzero data interval, such as
+``CronDataIntervalTimetable``, to process those files.
+
+The operator lists every object under ``source_prefix`` and filters the result, because Cloud Storage cannot
+filter a listing by modification time. Use a narrow prefix for large buckets.
 
 .. exampleinclude:: /../../google/tests/system/google/cloud/gcs/example_gcs_transform_timespan.py
     :language: python
